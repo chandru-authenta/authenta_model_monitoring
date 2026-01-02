@@ -1,0 +1,61 @@
+version: '3.8'
+
+volumes:
+  grafana-storage:
+  db_data:
+  pgadmin-data:
+
+networks:
+  front-tier:
+  back-tier:
+
+services:
+  db:
+    image: postgres:13
+    container_name: authenta-model-monitoring-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: authenta
+      POSTGRES_PASSWORD: Authenta@4236
+      POSTGRES_DB: authenta_model_monitoring
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - back-tier
+
+  adminer:
+    image: adminer
+    container_name: authenta-model-monitoring-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    networks:
+      - front-tier
+      - back-tier
+    depends_on:
+      - db
+    
+  grafana:
+    image: grafana/grafana:10.4.3
+    restart: unless-stopped
+    container_name: authenta-model-monitoring-grafana
+    user: "472"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config/grafana_datasources.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
+      - ./config/grafana_dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./dashboards:/opt/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+
+    networks:
+      - front-tier
+      - back-tier
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${Authenta_Grafana_Password}
+    
+
+
+    
